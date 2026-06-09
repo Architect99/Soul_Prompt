@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>测一测你的「灵魂Prompt」</title>
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <!-- 背景代码字符雨 -->
+  <canvas id="bg-rain"></canvas>
+
+  <!-- 阶段一：开屏页 -->
+  <section id="screen-intro" class="screen active">
+    <div class="intro-wrap">
+      <div class="terminal-line">
+        <span class="prompt">$</span>
+        <span class="cmd">./compile_personality</span>
+        <span class="cursor">_</span>
+      </div>
+      <h1 class="title">测一测你的「灵魂Prompt」</h1>
+      <p class="subtitle">你的底层代码提示词是什么？</p>
+     <button id="btn-start" class="btn-primary breath">开始逆向编译 >_</button>
+    </div>
+    <div class="intro-eula">开始即视为同意《逆向编译最终用户许可协议》</div>
+  </section>
+
+  <!-- 阶段二：答题页 -->
+  <section id="screen-quiz" class="screen">
+    <div class="quiz-header">
+      <div class="progress-meta">
+        <span id="quiz-counter">01 / 15</span>
+        <span id="quiz-percent">7%</span>
+      </div>
+      <div class="progress-bar">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+    </div>
+    <div class="quiz-stage">
+      <div id="question-track" class="question-track">
+        <!-- 题目卡由 JS 动态渲染 -->
+      </div>
+      <button id="abort-trigger" class="abort-trigger" type="button" hidden>我累了，立即停止</button>
+    </div>
+  </section>
+
+  <!-- 阶段三：计算页 -->
+  <section id="screen-compile" class="screen">
+    <div class="compile-wrap">
+      <div id="compile-output" class="compile-output"></div>
+      <div class="compile-spinner">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 阶段四：结果页 -->
+  <section id="screen-result" class="screen">
+    <div class="result-wrap">
+      <div id="model-card" class="model-card">
+        <!-- 顶部栏 -->
+        <div class="mc-topbar">
+          <span class="mc-title">🤖 MODEL CARD</span>
+          <span id="mc-version" class="mc-version">v3.1.0-stable</span>
+        </div>
+
+        <!-- 模型名 -->
+        <div class="mc-name-block">
+          <h2 id="mc-name" class="mc-name">野生模型</h2>
+          <div id="mc-subtitle" class="mc-subtitle">Wild Agent</div>
+          <div id="mc-tagline" class="mc-tagline">我从来就没有适应过这个世界，我只是路过。</div>
+        </div>
+
+        <!-- 参数面板 -->
+        <div class="mc-section">
+          <div class="mc-section-title">// PARAMETERS</div>
+          <div class="mc-params">
+            <div class="param-row"><span class="p-key">temperature</span><span class="p-val" id="p-temp">0.0</span></div>
+            <div class="param-row"><span class="p-key">top_p</span><span class="p-val" id="p-topp">0.0</span></div>
+            <div class="param-row"><span class="p-key">max_tokens</span><span class="p-val" id="p-tokens">0</span></div>
+            <div class="param-row"><span class="p-key">context_window</span><span class="p-val" id="p-ctx">0K</span></div>
+          </div>
+        </div>
+
+        <!-- System Prompt -->
+        <div class="mc-section">
+          <div class="mc-section-title">// SYSTEM PROMPT</div>
+          <div class="mc-prompt">
+            <div id="mc-prompt-text" class="mc-prompt-text"></div>
+          </div>
+        </div>
+
+        <!-- Known Bugs -->
+        <div class="mc-section">
+          <div class="mc-section-title danger">// KNOWN BUGS</div>
+          <ul id="mc-bugs" class="mc-bugs"></ul>
+        </div>
+
+        <!-- Training Data -->
+       <div class="mc-section">
+          <div class="mc-section-title">// TRAINING DATA ANALYSIS</div>
+          <p id="mc-training" class="mc-training"></p>
+        </div>
+
+        <!-- Compatibility -->
+        <div class="mc-section">
+          <div class="mc-section-title">// COMPATIBILITY</div>
+          <div class="mc-compat">
+            <div class="compat-row best">
+              <div class="compat-tag">Best Match</div>
+              <div class="compat-name" id="compat-best-name">—</div>
+              <div class="compat-reason" id="compat-best-reason">—</div>
+            </div>
+            <div class="compat-row worst">
+              <div class="compat-tag">Conflict Warning</div>
+              <div class="compat-name" id="compat-worst-name">—</div>
+              <div class="compat-reason" id="compat-worst-reason">—</div>
+           </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="mc-footer">
+          <div class="mc-date" id="mc-date">2026.06.09</div>
+          <div class="mc-tip">出厂设定 v1.0 | 每个人都有一段底层指令</div>
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <button id="btn-save" class="btn-primary">保存模型卡到本地</button>
+        <button id="btn-restart" class="btn-ghost">重新编译 >_</button>
+      </div>
+
+      <div class="copyright">
+        Powered by 宇宙人格编译器 v1.0 | 本测试结果仅供娱乐
+      </div>
+    </div>
+  </section>
+
+  <!-- 彩蛋 1：挽留弹窗 -->
+  <div id="abort-modal" class="abort-modal" hidden>
+    <div class="abort-modal-mask"></div>
+    <div class="abort-modal-card" role="dialog" aria-modal="true" aria-labelledby="abort-warning">
+      <div id="abort-warning" class="abort-warning">⚠ WARNING: 编译中断风险</div>
+      <pre class="abort-body">检测到用户试图中止逆向编译。
+
+当前进度：<span id="abort-percent">0%</span>
+已采集数据：<span id="abort-collected">0</span> / 15
+
+你确定要放弃吗？
+未完成的编译将无法生成你的出厂设定。</pre>
+      <div class="abort-actions">
+        <button id="abort-cancel" class="btn-primary" type="button">继续编译</button>
+        <button id="abort-confirm" class="btn-danger-outline" type="button">确认终止</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彩蛋 2：逃逸成功页（终端打字机） -->
+  <section id="screen-escape" class="screen">
+    <div class="escape-wrap">
+      <div id="escape-output" class="escape-output"></div>
+    </div>
+  </section>
+
+  <!-- 彩蛋 3：终端自毁倒计时 -->
+  <section id="screen-selfdestruct" class="screen">
+    <div class="selfdestruct-wrap">
+      <div id="selfdestruct-title" class="selfdestruct-title glitch" data-text="未编译个体检测 · 启动终端自毁程序">未编译个体检测 · 启动终端自毁程序</div>
+      <div id="selfdestruct-count" class="selfdestruct-count">5</div>
+      <div class="selfdestruct-warn">WARNING: ALL DATA WILL BE ERASED</div>
+    </div>
+  </section>
+
+  <!-- 彩蛋 4：白闪与黑色擦除蒙层 -->
+  <div id="fx-flash" class="fx-flash" hidden></div>
+  <div id="fx-wipe" class="fx-wipe" hidden></div>
+
+  <!-- 第三方库 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <!-- 业务脚本 -->
+  <script src="./js/data.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+</html>
